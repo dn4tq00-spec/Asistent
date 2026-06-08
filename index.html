@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WorkTrack Pro - Sistema de Gestión</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #00d4ff;
+            --secondary: #ff006e;
+            --success: #06ffa5;
+            --warning: #ffbe0b;
+            --danger: #fb5607;
+            --dark: #0a0e27;
+            --darker: #050816;
+            --light: #1a1f3a;
+            --gray: #8892b0;
+            --gray-light: #2a2f4a;
+            --border: #2a2f4a;
+            --gradient-primary: linear-gradient(135deg, #00d4ff 0%, #8338ec 100%);
+            --gradient-success: linear-gradient(135deg, #06ffa5 0%, #00d4ff 100%);
+            --gradient-warning: linear-gradient(135deg, #ffbe0b 0%, #fb5607 100%);
+            --gradient-danger: linear-gradient(135deg, #ff006e 0%, #fb5607 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--darker);
+            min-height: 100vh;
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+
+        .bg-animation {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background: radial-gradient(circle at 20% 50%, rgba(0, 212, 255, 0.15) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(255, 0, 110, 0.15) 0%, transparent 50%);
+        }
+
+        .header {
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 15px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.2);
+            position: sticky; top: 0; z-index: 100;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .logo-container { display: flex; align-items: center; gap: 15px; }
+        .logo-icon {
+            width: 50px; height: 50px; background: var(--gradient-primary);
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 24px;
+        }
+        .logo-text h1 { font-size: 22px; background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo-text p { font-size: 12px; color: var(--gray); }
+
+        .header-right { display: flex; align-items: center; gap: 20px; }
+        .date-display { background: var(--light); padding: 10px 20px; border-radius: 10px; color: var(--primary); border: 1px solid var(--primary); }
+        .user-avatar { width: 40px; height: 40px; background: var(--gradient-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 600; }
+
+        .sidebar {
+            position: fixed; left: 0; top: 0; width: 280px; height: 100vh;
+            background: rgba(10, 14, 39, 0.98); border-right: 2px solid var(--primary);
+            z-index: 200; padding: 30px 20px; transition: 0.4s;
+        }
+        .sidebar.closed { transform: translateX(-100%); }
+        .nav-menu { list-style: none; margin-top: 30px; }
+        .nav-link {
+            display: flex; align-items: center; padding: 15px 20px; color: var(--gray);
+            border-radius: 12px; cursor: pointer; margin-bottom: 8px; transition: 0.3s;
+        }
+        .nav-link:hover, .nav-link.active { background: var(--gradient-primary); color: white; transform: translateX(5px); }
+        .nav-link i { margin-right: 15px; width: 24px; text-align: center; }
+        .nav-badge { margin-left: auto; background: var(--secondary); padding: 3px 8px; border-radius: 10px; font-size: 11px; }
+
+        .menu-toggle { display: none; background: var(--gradient-primary); border: none; color: white; width: 45px; height: 45px; border-radius: 12px; cursor: pointer; font-size: 20px; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 150; }
+        .overlay.active { display: block; }
+
+        .main-content { margin-left: 280px; padding: 30px; transition: 0.4s; }
+        .main-content.expanded { margin-left: 0; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 25px; margin-bottom: 30px; }
+        
+        .stat-card {
+            background: rgba(26, 31, 58, 0.95); padding: 25px; border-radius: 20px;
+            cursor: pointer; position: relative; overflow: hidden;
+            border: 2px solid transparent; transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover { transform: translateY(-8px); box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4); }
+        .stat-card:active { transform: scale(0.98); }
+
+        .stat-card.total:hover { border-color: var(--primary); }
+        .stat-card.present:hover { border-color: var(--success); }
+        .stat-card.late:hover { border-color: var(--warning); }
+        .stat-card.absent:hover { border-color: var(--danger); }
+
+        .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; }
+        .stat-card.total::before { background: var(--gradient-primary); }
+        .stat-card.present::before { background: var(--gradient-success); }
+        .stat-card.late::before { background: var(--gradient-warning); }
+        .stat-card.absent::before { background: var(--gradient-danger); }
+
+        .stat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .stat-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; }
+        .stat-icon.primary { background: var(--gradient-primary); }
+        .stat-icon.success { background: var(--gradient-success); color: var(--dark); }
+        .stat-icon.warning { background: var(--gradient-warning); color: var(--dark); }
+        .stat-icon.danger { background: var(--gradient-danger); }
+
+        .stat-value { font-size: 36px; font-weight: 800; color: white; margin-bottom: 5px; }
+        .stat-label { color: var(--gray); font-size: 14px; font-weight: 500; }
+
+        .content-card { background: rgba(26, 31, 58, 0.95); padding: 30px; border-radius: 20px; margin-bottom: 30px; border: 1px solid var(--border); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px; flex-wrap: wrap; gap: 15px; }
+        .card-title { font-size: 20px; color: white; display: flex; align-items: center; gap: 10px; }
+        .card-title i { color: var(--primary); }
+
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: var(--gradient-primary); color: white; padding: 12px; text-align: left; font-size: 12px; text-transform: uppercase; }
+        td { padding: 12px; border-bottom: 1px solid var(--border); font-size: 13px; color: #e0e0e0; }
+        tr:hover { background: rgba(0, 212, 255, 0.05); }
+
+        .status-badge { padding: 5px 10px; border-radius: 15px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+        .status-present { background: var(--gradient-success); color: var(--dark); }
+        .status-late { background: var(--gradient-warning); color: var(--dark); }
+        .status-absent { background: var(--gradient-danger); color: white; }
+        .status-pending { background: var(--gray-light); color: var(--gray); }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: white; }
+
+        .cargo-badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; background: rgba(131, 56, 236, 0.2); color: #8338ec; border: 1px solid #8338ec; }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--gradient-primary); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 212, 255, 0.4); }
+        
+        .btn-attendance { width: 32px; height: 32px; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: white; transition: 0.2s; margin-right: 4px; }
+        .btn-attendance.present { background: var(--success); color: var(--dark); }
+        .btn-attendance.late { background: var(--warning); color: var(--dark); }
+        .btn-attendance.absent { background: var(--danger); }
+        .btn-attendance:hover { transform: scale(1.15); }
+        .btn-attendance.active { border: 2px solid white; transform: scale(1.1); box-shadow: 0 0 10px rgba(255,255,255,0.5); }
+
+        .btn-icon { width: 32px; height: 32px; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: white; transition: 0.2s; }
+        .btn-icon:hover { transform: rotate(15deg); }
+        .btn-icon.warning { background: var(--warning); }
+        .btn-icon.danger { background: var(--danger); }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .modal.active { display: flex; animation: fadeIn 0.3s; }
+        .modal-content { background: var(--light); padding: 30px; border-radius: 20px; width: 100%; max-width: 600px; max-height: 85vh; overflow-y: auto; border: 2px solid var(--primary); }
+        .modal-content.large { max-width: 900px; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-title { color: white; font-size: 24px; }
+        .close-btn { background: var(--gray-light); border: none; width: 35px; height: 35px; border-radius: 50%; color: var(--gray); cursor: pointer; font-size: 18px; transition: 0.3s; }
+        .close-btn:hover { background: var(--danger); color: white; transform: rotate(90deg); }
+
+        .form-group { margin-bottom: 15px; }
+        .form-label { color: white; display: block; margin-bottom: 8px; font-weight: 500; }
+        .form-control { width: 100%; padding: 12px; background: var(--gray-light); border: 1px solid var(--border); border-radius: 10px; color: white; font-family: inherit; }
+        .form-control:focus { outline: none; border-color: var(--primary); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--gray-light); border-radius: 10px; margin-bottom: 10px; transition: 0.3s; }
+        .list-item:hover { transform: translateX(5px); border-left: 3px solid var(--primary); }
+        .empty-state { text-align: center; padding: 30px; color: var(--gray); }
+        .empty-state i { font-size: 40px; margin-bottom: 10px; opacity: 0.5; }
+
+        .gender-badge { padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 600; }
+        .gender-male { background: rgba(0, 212, 255, 0.2); color: var(--primary); border: 1px solid var(--primary); }
+        .gender-female { background: rgba(255, 0, 110, 0.2); color: var(--secondary); border: 1px solid var(--secondary); }
+
+        #qr-reader { width: 100%; max-width: 400px; margin: 20px auto; border-radius: 15px; overflow: hidden; }
+
+        .search-box { padding: 10px 15px; background: var(--gray-light); border: 1px solid var(--border); border-radius: 10px; color: white; outline: none; min-width: 250px; }
+        .search-box::placeholder { color: var(--gray); }
+
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .chart-container { position: relative; height: 300px; }
+        .stats-detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-detail-card { background: var(--gray-light); padding: 15px; border-radius: 12px; text-align: center; }
+        .stat-detail-value { font-size: 24px; font-weight: 800; color: white; margin: 5px 0; }
+        .stat-detail-label { color: var(--gray); font-size: 12px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        @media (max-width: 768px) {
+            .menu-toggle { display: flex; }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; padding: 15px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .card-header { flex-direction: column; align-items: flex-start; }
+            .stats-detail-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="header">
+        <div class="header-left">
+            <button class="menu-toggle" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+            <div class="logo-container">
+                <div class="logo-icon"><i class="fas fa-briefcase"></i></div>
+                <div class="logo-text"><h1>WorkTrack Pro</h1><p>Gestión de Trabajadores</p></div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="date-display"><i class="fas fa-calendar-alt"></i> <span id="currentDate"></span></div>
+            <div class="user-profile">
+                <div class="user-avatar">AD</div>
+                <div><div style="font-weight: 600; font-size: 13px;">Admin</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" onclick="toggleMenu()"></div>
+    <div class="sidebar" id="sidebar">
+        <ul class="nav-menu">
+            <li class="nav-link active" onclick="showSection('dashboard', this)"><i class="fas fa-home"></i> Dashboard</li>
+            <li class="nav-link" onclick="showSection('workers', this)"><i class="fas fa-users"></i> Trabajadores <span class="nav-badge" id="navCount">20</span></li>
+            <li class="nav-link" onclick="showSection('qr', this)"><i class="fas fa-qrcode"></i> Escanear QR</li>
+            <li class="nav-link" onclick="showSection('statistics', this)"><i class="fas fa-chart-pie"></i> Estadísticas</li>
+            <li class="nav-link" onclick="showSection('backup', this)"><i class="fas fa-database"></i> Backup</li>
+        </ul>
+    </div>
+
+    <div class="main-content" id="mainContent">
+        
+        <div id="dashboard" class="section active">
+            <div class="stats-grid">
+                <div class="stat-card total" id="btn-total">
+                    <div class="stat-header">
+                        <div class="stat-icon primary"><i class="fas fa-users"></i></div>
+                        <div style="color: var(--success); font-size: 12px;"><i class="fas fa-arrow-up"></i> 100%</div>
+                    </div>
+                    <div class="stat-value" id="val-total">20</div>
+                    <div class="stat-label">Total Trabajadores</div>
+                </div>
+
+                <div class="stat-card present" id="btn-present">
+                    <div class="stat-header">
+                        <div class="stat-icon success"><i class="fas fa-check-circle"></i></div>
+                        <div style="color: var(--success); font-size: 12px;"><i class="fas fa-arrow-up"></i> <span id="percent-present">0%</span></div>
+                    </div>
+                    <div class="stat-value" id="val-present">0</div>
+                    <div class="stat-label">Presentes Hoy</div>
+                </div>
+
+                <div class="stat-card late" id="btn-late">
+                    <div class="stat-header">
+                        <div class="stat-icon warning"><i class="fas fa-clock"></i></div>
+                        <div style="color: var(--danger); font-size: 12px;"><i class="fas fa-arrow-down"></i> <span id="percent-late">0%</span></div>
+                    </div>
+                    <div class="stat-value" id="val-late">0</div>
+                    <div class="stat-label">Tardanzas</div>
+                </div>
+
+                <div class="stat-card absent" id="btn-absent">
+                    <div class="stat-header">
+                        <div class="stat-icon danger"><i class="fas fa-times-circle"></i></div>
+                        <div style="color: var(--danger); font-size: 12px;"><i class="fas fa-arrow-down"></i> <span id="percent-absent">0%</span></div>
+                    </div>
+                    <div class="stat-value" id="val-absent">0</div>
+                    <div class="stat-label">Ausentes</div>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <div class="card-header"><h3 class="card-title"><i class="fas fa-history"></i> Actividad Reciente</h3></div>
+                <div id="recent-activity">
+                    <div class="empty-state"><i class="fas fa-inbox"></i><p>No hay actividad reciente</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="workers" class="section">
+            <div class="content-card">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-users"></i> Gestión de Trabajadores</h3>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <input type="text" class="search-box" placeholder="🔍 Buscar..." id="search-input" onkeyup="renderWorkers()">
+                        <button class="btn btn-primary" onclick="openWorkerModal()"><i class="fas fa-plus"></i> Nuevo</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Trabajador</th>
+                                <th>DNI</th>
+                                <th>Cargo</th>
+                                <th>Edad</th>
+                                <th>Teléfono</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="workers-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="qr" class="section">
+            <div class="content-card" style="text-align: center;">
+                <div class="card-header" style="justify-content: center;"><h3 class="card-title"><i class="fas fa-qrcode"></i> Escáner QR</h3></div>
+                <button class="btn btn-primary" style="padding: 15px 30px; font-size: 16px;" onclick="startQR()"><i class="fas fa-camera"></i> Iniciar Cámara</button>
+                <div id="qr-reader"></div>
+            </div>
+        </div>
+
+        <div id="statistics" class="section">
+            <div class="content-card">
+                <div class="card-header"><h3 class="card-title"><i class="fas fa-chart-pie"></i> Estadísticas en Tiempo Real</h3></div>
+                <div class="stats-detail-grid">
+                    <div class="stat-detail-card"><div class="stat-detail-icon" style="color: var(--primary);"><i class="fas fa-users"></i></div><div class="stat-detail-value" id="stat-total">20</div><div class="stat-detail-label">Total</div></div>
+                    <div class="stat-detail-card"><div class="stat-detail-icon" style="color: var(--success);"><i class="fas fa-check"></i></div><div class="stat-detail-value" id="stat-present">0</div><div class="stat-detail-label">Presentes</div></div>
+                    <div class="stat-detail-card"><div class="stat-detail-icon" style="color: var(--warning);"><i class="fas fa-clock"></i></div><div class="stat-detail-value" id="stat-late">0</div><div class="stat-detail-label">Tardanzas</div></div>
+                    <div class="stat-detail-card"><div class="stat-detail-icon" style="color: var(--danger);"><i class="fas fa-times"></i></div><div class="stat-detail-value" id="stat-absent">0</div><div class="stat-detail-label">Ausentes</div></div>
+                    <div class="stat-detail-card"><div class="stat-detail-icon" style="color: var(--gray);"><i class="fas fa-hourglass"></i></div><div class="stat-detail-value" id="stat-pending">20</div><div class="stat-detail-label">Pendientes</div></div>
+                    <div class="stat-detail-card"><div class="stat-detail-icon" style="color: #8338ec;"><i class="fas fa-percentage"></i></div><div class="stat-detail-value" id="stat-rate">0%</div><div class="stat-detail-label">Tasa Asistencia</div></div>
+                </div>
+                <div class="charts-grid">
+                    <div>
+                        <h4 style="color: white; margin-bottom: 10px;"><i class="fas fa-chart-pie" style="color: var(--primary);"></i> Distribución Hoy</h4>
+                        <div class="chart-container"><canvas id="distChart"></canvas></div>
+                    </div>
+                    <div>
+                        <h4 style="color: white; margin-bottom: 10px;"><i class="fas fa-chart-bar" style="color: var(--primary);"></i> Tendencia Semanal</h4>
+                        <div class="chart-container"><canvas id="weekChart"></canvas></div>
+                    </div>
+                </div>
+                <div class="card-header" style="margin-top: 30px;"><h3 class="card-title"><i class="fas fa-list"></i> Historial Completo</h3></div>
+                <div id="full-history"></div>
+            </div>
+        </div>
+
+        <div id="backup" class="section">
+            <div class="content-card">
+                <div class="card-header"><h3 class="card-title"><i class="fas fa-database"></i> Backup de Datos</h3></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div style="background: var(--gray-light); padding: 30px; border-radius: 15px; text-align: center; cursor: pointer;" onclick="exportData()">
+                        <i class="fas fa-download" style="font-size: 40px; color: var(--primary); margin-bottom: 15px;"></i>
+                        <h3>Exportar JSON</h3>
+                        <p style="color: var(--gray);">Descargar datos</p>
+                    </div>
+                    <div style="background: var(--gray-light); padding: 30px; border-radius: 15px; text-align: center; cursor: pointer;" onclick="document.getElementById('import-file').click()">
+                        <i class="fas fa-upload" style="font-size: 40px; color: var(--success); margin-bottom: 15px;"></i>
+                        <h3>Importar JSON</h3>
+                        <p style="color: var(--gray);">Cargar datos</p>
+                        <input type="file" id="import-file" style="display: none;" accept=".json" onchange="importData(this)">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-worker" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="worker-modal-title">Nuevo Trabajador</h3>
+                <button class="close-btn" onclick="closeModal('modal-worker')">&times;</button>
+            </div>
+            <form id="worker-form" onsubmit="saveWorker(event)">
+                <input type="hidden" id="w-id">
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">DNI</label><input type="text" class="form-control" id="w-dni" required maxlength="8"></div>
+                    <div class="form-group"><label class="form-label">Teléfono</label><input type="tel" class="form-control" id="w-phone" required></div>
+                </div>
+                <div class="form-group"><label class="form-label">Nombres</label><input type="text" class="form-control" id="w-fname" required></div>
+                <div class="form-group"><label class="form-label">Apellidos</label><input type="text" class="form-control" id="w-lname" required></div>
+                <div class="form-group"><label class="form-label">Cargo</label>
+                    <select class="form-control" id="w-cargo" required>
+                        <option value="">Seleccionar...</option>
+                        <option value="Gerente General">Gerente General</option>
+                        <option value="Subgerente">Subgerente</option>
+                        <option value="Jefe de Área">Jefe de Área</option>
+                        <option value="Coordinador">Coordinador</option>
+                        <option value="Supervisor">Supervisor</option>
+                        <option value="Analista Senior">Analista Senior</option>
+                        <option value="Analista">Analista</option>
+                        <option value="Contador">Contador</option>
+                        <option value="Asistente Administrativo">Asistente Administrativo</option>
+                        <option value="Secretaria">Secretaria</option>
+                        <option value="Recepcionista">Recepcionista</option>
+                        <option value="Especialista">Especialista</option>
+                        <option value="Técnico">Técnico</option>
+                        <option value="Operario">Operario</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label class="form-label">Género</label>
+                        <select class="form-control" id="w-gender" required>
+                            <option value="">Seleccionar...</option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label class="form-label">Edad</label><input type="number" class="form-control" id="w-age" required min="18" max="70"></div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;"><i class="fas fa-save"></i> Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-info" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3 class="modal-title" id="info-modal-title">Información</h3>
+                <button class="close-btn" onclick="closeModal('modal-info')">&times;</button>
+            </div>
+            <div id="info-modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        // DATOS DE LOS 20 TRABAJADORES
+        const defaultWorkers = [
+            { id: 1, dni: '74125896', fname: 'Carlos Alberto', lname: 'Quispe Huamán', gender: 'Masculino', age: 32, phone: '987654321', cargo: 'Gerente General' },
+            { id: 2, dni: '85236974', fname: 'María Elena', lname: 'López García', gender: 'Femenino', age: 28, phone: '945678123', cargo: 'Analista Senior' },
+            { id: 3, dni: '96325874', fname: 'José Luis', lname: 'Torres Medina', gender: 'Masculino', age: 41, phone: '956321478', cargo: 'Jefe de Área' },
+            { id: 4, dni: '78451236', fname: 'Ana Patricia', lname: 'Rojas Salazar', gender: 'Femenino', age: 35, phone: '978456321', cargo: 'Contador' },
+            { id: 5, dni: '69874521', fname: 'Miguel Ángel', lname: 'Flores Ramos', gender: 'Masculino', age: 29, phone: '934567812', cargo: 'Analista' },
+            { id: 6, dni: '74589632', fname: 'Rosa Isabel', lname: 'Mendoza Paredes', gender: 'Femenino', age: 38, phone: '912345678', cargo: 'Coordinador' },
+            { id: 7, dni: '81234567', fname: 'Juan Diego', lname: 'Vargas Castillo', gender: 'Masculino', age: 26, phone: '965478123', cargo: 'Asistente Administrativo' },
+            { id: 8, dni: '72345618', fname: 'Lucía Fernanda', lname: 'Chávez Soto', gender: 'Femenino', age: 31, phone: '943216587', cargo: 'Especialista' },
+            { id: 9, dni: '83456729', fname: 'Pedro Antonio', lname: 'Gutiérrez Silva', gender: 'Masculino', age: 45, phone: '976543218', cargo: 'Subgerente' },
+            { id: 10, dni: '75678941', fname: 'Carmen Rosa', lname: 'Peña Cárdenas', gender: 'Femenino', age: 40, phone: '954321876', cargo: 'Supervisor' },
+            { id: 11, dni: '86789123', fname: 'Luis Fernando', lname: 'Ramírez Díaz', gender: 'Masculino', age: 34, phone: '987123654', cargo: 'Técnico' },
+            { id: 12, dni: '77891234', fname: 'Daniela Sofía', lname: 'Herrera Núñez', gender: 'Femenino', age: 27, phone: '932165478', cargo: 'Secretaria' },
+            { id: 13, dni: '88912345', fname: 'Jorge Ricardo', lname: 'Castro Vega', gender: 'Masculino', age: 37, phone: '964578321', cargo: 'Jefe de Área' },
+            { id: 14, dni: '79123456', fname: 'Valeria Andrea', lname: 'León Torres', gender: 'Femenino', age: 24, phone: '921345678', cargo: 'Recepcionista' },
+            { id: 15, dni: '90234567', fname: 'Edwin Martín', lname: 'Navarro Ruiz', gender: 'Masculino', age: 43, phone: '975312468', cargo: 'Coordinador' },
+            { id: 16, dni: '81345678', fname: 'Katherine Milagros', lname: 'Campos Ortiz', gender: 'Femenino', age: 30, phone: '944567321', cargo: 'Analista' },
+            { id: 17, dni: '92456789', fname: 'César Augusto', lname: 'Morales Ríos', gender: 'Masculino', age: 39, phone: '988765432', cargo: 'Supervisor' },
+            { id: 18, dni: '83567891', fname: 'Fiorella Vanessa', lname: 'Sánchez Luna', gender: 'Femenino', age: 33, phone: '933456789', cargo: 'Contador' },
+            { id: 19, dni: '94678912', fname: 'Roberto Javier', lname: 'Aguilar Pérez', gender: 'Masculino', age: 36, phone: '977654321', cargo: 'Operario' },
+            { id: 20, dni: '85789123', fname: 'Andrea Nicole', lname: 'Valdez Romero', gender: 'Femenino', age: 25, phone: '955678432', cargo: 'Asistente Administrativo' }
+        ];
+
+        let workers = [];
+        let attendances = [];
+        let html5QrCode;
+        let distChart, weekChart;
+
+        // INICIALIZACIÓN
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            
+            // Cargar datos o usar valores por defecto
+            loadData();
+            
+            // Si no hay trabajadores, cargar los 20 por defecto
+            if (workers.length === 0) {
+                workers = [...defaultWorkers];
+                saveData();
+            }
+            
+            // Simular datos de asistencia si no hay registros hoy
+            const today = new Date().toISOString().split('T')[0];
+            const todayAtt = attendances.filter(a => a.date === today);
+            if (todayAtt.length === 0) {
+                simulateData(today);
+            }
+            
+            updateUI();
+            initCharts();
+            
+            // Asignar eventos a los botones del Dashboard
+            document.getElementById('btn-total').addEventListener('click', () => showInfoModal('total'));
+            document.getElementById('btn-present').addEventListener('click', () => showInfoModal('present'));
+            document.getElementById('btn-late').addEventListener('click', () => showInfoModal('late'));
+            document.getElementById('btn-absent').addEventListener('click', () => showInfoModal('absent'));
+        });
+
+        function simulateData(today) {
+            // Simulamos datos realistas: 12 presentes, 4 tardanzas, 4 ausentes
+            const demoData = [
+                { workerId: 1, status: 'presente', time: '07:50' },
+                { workerId: 2, status: 'presente', time: '07:55' },
+                { workerId: 3, status: 'presente', time: '08:00' },
+                { workerId: 4, status: 'presente', time: '08:05' },
+                { workerId: 5, status: 'presente', time: '08:10' },
+                { workerId: 6, status: 'presente', time: '08:15' },
+                { workerId: 7, status: 'presente', time: '08:20' },
+                { workerId: 8, status: 'presente', time: '08:25' },
+                { workerId: 9, status: 'presente', time: '08:30' },
+                { workerId: 10, status: 'presente', time: '08:35' },
+                { workerId: 11, status: 'presente', time: '08:40' },
+                { workerId: 12, status: 'presente', time: '08:45' },
+                { workerId: 13, status: 'tardanza', time: '08:55' },
+                { workerId: 14, status: 'tardanza', time: '09:05' },
+                { workerId: 15, status: 'tardanza', time: '09:15' },
+                { workerId: 16, status: 'tardanza', time: '09:20' },
+                { workerId: 17, status: 'ausente', time: '00:00' },
+                { workerId: 18, status: 'ausente', time: '00:00' },
+                { workerId: 19, status: 'ausente', time: '00:00' },
+                { workerId: 20, status: 'ausente', time: '00:00' }
+            ];
+
+            demoData.forEach(d => {
+                attendances.push({ 
+                    id: Date.now() + d.workerId, 
+                    workerId: d.workerId, 
+                    date: today, 
+                    time: d.time, 
+                    status: d.status, 
+                    notes: 'Simulación' 
+                });
+            });
+            saveData();
+        }
+
+        // NAVEGACIÓN
+        function toggleMenu() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.querySelector('.overlay').classList.toggle('active');
+            if(window.innerWidth > 768) document.getElementById('mainContent').classList.toggle('expanded');
+        }
+
+        function showSection(id, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+            if(el) el.classList.add('active');
+            if(window.innerWidth <= 768) toggleMenu();
+            if(id === 'statistics') updateStatistics();
+        }
+
+        function updateUI() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayAtt = attendances.filter(a => a.date === today);
+            const total = workers.length;
+            const present = todayAtt.filter(a => a.status === 'presente').length;
+            const late = todayAtt.filter(a => a.status === 'tardanza').length;
+            const absent = todayAtt.filter(a => a.status === 'ausente').length;
+
+            document.getElementById('val-total').textContent = total;
+            document.getElementById('val-present').textContent = present;
+            document.getElementById('val-late').textContent = late;
+            document.getElementById('val-absent').textContent = absent;
+            document.getElementById('navCount').textContent = total;
+
+            const pPct = total ? Math.round((present/total)*100) : 0;
+            const lPct = total ? Math.round((late/total)*100) : 0;
+            const aPct = total ? Math.round((absent/total)*100) : 0;
+
+            document.getElementById('percent-present').textContent = pPct + '%';
+            document.getElementById('percent-late').textContent = lPct + '%';
+            document.getElementById('percent-absent').textContent = aPct + '%';
+
+            renderWorkers();
+            renderRecentActivity(todayAtt);
+        }
+
+        // MODALES DE INFORMACIÓN - CORREGIDO
+        function showInfoModal(type) {
+            const today = new Date().toISOString().split('T')[0];
+            const todayAtt = attendances.filter(a => a.date === today);
+            let title = '';
+            let content = '';
+
+            if(type === 'total') {
+                title = '<i class="fas fa-users" style="color:var(--primary)"></i> Lista Completa de Trabajadores';
+                const males = workers.filter(w => w.gender === 'Masculino').length;
+                const females = workers.filter(w => w.gender === 'Femenino').length;
+                content = `
+                    <div style="display:flex; gap:15px; margin-bottom:20px;">
+                        <div class="stat-detail-card" style="flex:1; border:1px solid var(--primary);">
+                            <i class="fas fa-mars" style="color:var(--primary); font-size:24px;"></i>
+                            <div class="stat-detail-value">${males}</div>
+                            <div class="stat-detail-label">Masculinos</div>
+                        </div>
+                        <div class="stat-detail-card" style="flex:1; border:1px solid var(--secondary);">
+                            <i class="fas fa-venus" style="color:var(--secondary); font-size:24px;"></i>
+                            <div class="stat-detail-value">${females}</div>
+                            <div class="stat-detail-label">Femeninos</div>
+                        </div>
+                    </div>
+                `;
+                workers.forEach(w => {
+                    const gc = w.gender === 'Masculino' ? 'gender-male' : 'gender-female';
+                    const gi = w.gender === 'Masculino' ? 'fa-mars' : 'fa-venus';
+                    content += `
+                        <div class="list-item">
+                            <div>
+                                <div style="font-weight:600; color:white;">${w.fname} ${w.lname}</div>
+                                <div style="font-size:12px; color:var(--gray);">DNI: ${w.dni} | ${w.cargo}</div>
+                            </div>
+                            <span class="gender-badge ${gc}"><i class="fas ${gi}"></i> ${w.gender}</span>
+                        </div>
+                    `;
+                });
+            } else {
+                // CORRECCIÓN: Mapear correctamente el tipo al status
+                const statusMap = {
+                    'present': 'presente',
+                    'late': 'tardanza',
+                    'absent': 'ausente'
+                };
+                const targetStatus = statusMap[type];
+                
+                const filtered = todayAtt.filter(a => a.status === targetStatus);
+                
+                if(type === 'present') title = '<i class="fas fa-check-circle" style="color:var(--success)"></i> Trabajadores Presentes';
+                else if(type === 'late') title = '<i class="fas fa-clock" style="color:var(--warning)"></i> Trabajadores con Tardanza';
+                else title = '<i class="fas fa-times-circle" style="color:var(--danger)"></i> Trabajadores Ausentes';
+
+                if(filtered.length === 0) {
+                    content = `<div class="empty-state"><i class="fas fa-inbox"></i><p>No hay trabajadores en esta categoría hoy.</p></div>`;
+                } else {
+                    content = `<div style="margin-bottom:15px; padding:10px; background:var(--gray-light); border-radius:10px; text-align:center; color:white;">Total: <b>${filtered.length}</b></div>`;
+                    filtered.forEach(a => {
+                        const w = workers.find(wk => wk.id === a.workerId);
+                        if (!w) return;
+                        const sc = a.status === 'presente' ? 'status-present' : a.status === 'tardanza' ? 'status-late' : 'status-absent';
+                        const st = a.status === 'presente' ? 'Presente' : a.status === 'tardanza' ? 'Tardanza' : 'Ausente';
+                        content += `
+                            <div class="list-item">
+                                <div>
+                                    <div style="font-weight:600; color:white;">${w.fname} ${w.lname}</div>
+                                    <div style="font-size:12px; color:var(--gray);"><i class="fas fa-briefcase"></i> ${w.cargo} | <i class="fas fa-clock"></i> ${a.time}</div>
+                                </div>
+                                <span class="status-badge ${sc}"><span class="status-dot"></span> ${st}</span>
+                            </div>
+                        `;
+                    });
+                }
+            }
+
+            document.getElementById('info-modal-title').innerHTML = title;
+            document.getElementById('info-modal-body').innerHTML = content;
+            document.getElementById('modal-info').classList.add('active');
+        }
+
+        // TABLA DE TRABAJADORES
+        function renderWorkers() {
+            const search = document.getElementById('search-input').value.toLowerCase();
+            const today = new Date().toISOString().split('T')[0];
+            const filtered = workers.filter(w => 
+                w.fname.toLowerCase().includes(search) || 
+                w.lname.toLowerCase().includes(search) || 
+                w.dni.includes(search) || 
+                w.cargo.toLowerCase().includes(search)
+            );
+
+            const tbody = document.getElementById('workers-table');
+            tbody.innerHTML = '';
+
+            filtered.forEach(w => {
+                const att = attendances.find(a => a.workerId === w.id && a.date === today);
+                let statusHtml = '<span class="status-badge status-pending"><span class="status-dot"></span> Pendiente</span>';
+                if(att) {
+                    const sc = att.status === 'presente' ? 'status-present' : att.status === 'tardanza' ? 'status-late' : 'status-absent';
+                    const st = att.status === 'presente' ? 'Presente' : att.status === 'tardanza' ? 'Tardanza' : 'Ausente';
+                    statusHtml = `<span class="status-badge ${sc}"><span class="status-dot"></span> ${st}</span>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-weight:600; color:white;">${w.fname} ${w.lname}</td>
+                    <td>${w.dni}</td>
+                    <td><span class="cargo-badge">${w.cargo}</span></td>
+                    <td>${w.age}</td>
+                    <td>${w.phone}</td>
+                    <td>${statusHtml}</td>
+                    <td>
+                        <button class="btn-attendance present ${att && att.status==='presente'?'active':''}" onclick="markAtt(${w.id}, 'presente', event)"><i class="fas fa-check"></i></button>
+                        <button class="btn-attendance late ${att && att.status==='tardanza'?'active':''}" onclick="markAtt(${w.id}, 'tardanza', event)"><i class="fas fa-clock"></i></button>
+                        <button class="btn-attendance absent ${att && att.status==='ausente'?'active':''}" onclick="markAtt(${w.id}, 'ausente', event)"><i class="fas fa-times"></i></button>
+                        <button class="btn-icon warning" onclick="editWorker(${w.id}, event)"><i class="fas fa-pen"></i></button>
+                        <button class="btn-icon danger" onclick="deleteWorker(${w.id}, event)"><i class="fas fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ACCIONES
+        function markAtt(wid, status, e) {
+            if(e) { e.stopPropagation(); e.preventDefault(); }
+            const today = new Date().toISOString().split('T')[0];
+            const now = new Date().toTimeString().split(' ')[0].substring(0, 5);
+            
+            const idx = attendances.findIndex(a => a.workerId === wid && a.date === today);
+            if(idx >= 0) {
+                attendances[idx] = { ...attendances[idx], status: status, time: now };
+            } else {
+                attendances.push({ id: Date.now(), workerId: wid, date: today, time: now, status: status, notes: 'Manual' });
+            }
+
+            const w = workers.find(wk => wk.id === wid);
+            updateUI();
+            saveData();
+            showToast(`${w.fname} ${w.lname} marcado como ${status}`, 'success');
+        }
+
+        function openWorkerModal(id = null) {
+            document.getElementById('worker-form').reset();
+            document.getElementById('w-id').value = '';
+            document.getElementById('worker-modal-title').textContent = id ? 'Editar Trabajador' : 'Nuevo Trabajador';
+            if(id) {
+                const w = workers.find(wk => wk.id === id);
+                document.getElementById('w-id').value = w.id;
+                document.getElementById('w-dni').value = w.dni;
+                document.getElementById('w-fname').value = w.fname;
+                document.getElementById('w-lname').value = w.lname;
+                document.getElementById('w-gender').value = w.gender;
+                document.getElementById('w-age').value = w.age;
+                document.getElementById('w-phone').value = w.phone;
+                document.getElementById('w-cargo').value = w.cargo;
+            }
+            document.getElementById('modal-worker').classList.add('active');
+        }
+
+        function saveWorker(e) {
+            e.preventDefault();
+            const id = document.getElementById('w-id').value;
+            const data = {
+                dni: document.getElementById('w-dni').value,
+                fname: document.getElementById('w-fname').value,
+                lname: document.getElementById('w-lname').value,
+                gender: document.getElementById('w-gender').value,
+                age: parseInt(document.getElementById('w-age').value),
+                phone: document.getElementById('w-phone').value,
+                cargo: document.getElementById('w-cargo').value
+            };
+
+            if(id) {
+                const idx = workers.findIndex(w => w.id == id);
+                workers[idx] = { ...workers[idx], ...data };
+            } else {
+                data.id = Date.now();
+                workers.push(data);
+            }
+            closeModal('modal-worker');
+            updateUI();
+            saveData();
+            showToast('Trabajador guardado correctamente', 'success');
+        }
+
+        function editWorker(id, e) {
+            if(e) { e.stopPropagation(); e.preventDefault(); }
+            openWorkerModal(id);
+        }
+
+        function deleteWorker(id, e) {
+            if(e) { e.stopPropagation(); e.preventDefault(); }
+            Swal.fire({
+                title: '¿Eliminar trabajador?', 
+                text: "Esta acción no se puede deshacer", 
+                icon: 'warning',
+                showCancelButton: true, 
+                confirmButtonColor: '#fb5607', 
+                cancelButtonColor: '#8892b0',
+                confirmButtonText: 'Sí, eliminar', 
+                cancelButtonText: 'Cancelar'
+            }).then((r) => {
+                if(r.isConfirmed) {
+                    workers = workers.filter(w => w.id !== id);
+                    updateUI();
+                    saveData();
+                    showToast('Trabajador eliminado', 'success');
+                }
+            });
+        }
+
+        function closeModal(id) { 
+            document.getElementById(id).classList.remove('active'); 
+        }
+        
+        window.onclick = function(e) { 
+            if(e.target.classList.contains('modal')) e.target.classList.remove('active'); 
+        }
+
+        // QR SCANNER
+        function startQR() {
+            if(html5QrCode) html5QrCode.stop();
+            html5QrCode = new Html5Qrcode("qr-reader");
+            html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 }, onScanSuccess, () => {})
+                .catch(err => showToast('Error al acceder a la cámara', 'error'));
+        }
+
+        function onScanSuccess(text) {
+            html5QrCode.stop();
+            const w = workers.find(wk => wk.dni === text);
+            if(w) {
+                markAtt(w.id, 'presente');
+                Swal.fire({ 
+                    title: '¡Asistencia Registrada!', 
+                    html: `<b>${w.fname} ${w.lname}</b><br>${w.cargo}`, 
+                    icon: 'success', 
+                    timer: 2000, 
+                    showConfirmButton: false 
+                });
+            } else {
+                showToast('DNI no encontrado en el sistema', 'error');
+            }
+        }
+
+        // CHARTS & STATS
+        function initCharts() {
+            const ctx1 = document.getElementById('distChart').getContext('2d');
+            distChart = new Chart(ctx1, {
+                type: 'doughnut',
+                data: { 
+                    labels: ['Presentes', 'Tardanzas', 'Ausentes', 'Pendientes'], 
+                    datasets: [{ 
+                        data: [0,0,0,20], 
+                        backgroundColor: ['#06ffa5','#ffbe0b','#fb5607','#2a2f4a'], 
+                        borderWidth: 0 
+                    }] 
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { legend: { position: 'bottom', labels: { color: '#e0e0e0' } } }, 
+                    cutout: '60%' 
+                }
+            });
+            
+            const ctx2 = document.getElementById('weekChart').getContext('2d');
+            weekChart = new Chart(ctx2, {
+                type: 'bar',
+                data: { 
+                    labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'], 
+                    datasets: [
+                        { label: 'Presentes', data: [0,0,0,0,0], backgroundColor: '#06ffa5' }, 
+                        { label: 'Tardanzas', data: [0,0,0,0,0], backgroundColor: '#ffbe0b' }, 
+                        { label: 'Ausentes', data: [0,0,0,0,0], backgroundColor: '#fb5607' }
+                    ] 
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { legend: { labels: { color: '#e0e0e0' } } }, 
+                    scales: { 
+                        y: { ticks: { color: '#8892b0' }, grid: { color: '#2a2f4a' } }, 
+                        x: { ticks: { color: '#8892b0' }, grid: { color: '#2a2f4a' } } 
+                    } 
+                }
+            });
+        }
+
+        function updateStatistics() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayAtt = attendances.filter(a => a.date === today);
+            const total = workers.length;
+            const p = todayAtt.filter(a => a.status === 'presente').length;
+            const l = todayAtt.filter(a => a.status === 'tardanza').length;
+            const a = todayAtt.filter(a => a.status === 'ausente').length;
+            const pend = total - (p + l + a);
+            const rate = total ? Math.round(((p+l)/total)*100) : 0;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-present').textContent = p;
+            document.getElementById('stat-late').textContent = l;
+            document.getElementById('stat-absent').textContent = a;
+            document.getElementById('stat-pending').textContent = pend;
+            document.getElementById('stat-rate').textContent = rate + '%';
+
+            if(distChart) { 
+                distChart.data.datasets[0].data = [p,l,a,pend]; 
+                distChart.update(); 
+            }
+            updateWeekChart();
+            updateHistory();
+        }
+
+        function updateWeekChart() {
+            const pData=[], lData=[], aData=[];
+            for(let i=4; i>=0; i--) {
+                const d = new Date(); 
+                d.setDate(d.getDate()-i);
+                const ds = d.toISOString().split('T')[0];
+                const da = attendances.filter(a => a.date === ds);
+                pData.push(da.filter(a => a.status === 'presente').length);
+                lData.push(da.filter(a => a.status === 'tardanza').length);
+                aData.push(da.filter(a => a.status === 'ausente').length);
+            }
+            if(weekChart) {
+                weekChart.data.datasets[0].data = pData;
+                weekChart.data.datasets[1].data = lData;
+                weekChart.data.datasets[2].data = aData;
+                weekChart.update();
+            }
+        }
+
+        function renderRecentActivity(todayAtt) {
+            const container = document.getElementById('recent-activity');
+            if(todayAtt.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>No hay actividad hoy</p></div>';
+                return;
+            }
+            container.innerHTML = '';
+            // Mostrar los últimos 5 registros
+            const recent = todayAtt.slice(-5).reverse();
+            recent.forEach(a => {
+                const w = workers.find(wk => wk.id === a.workerId);
+                if(!w) return;
+                const sc = a.status === 'presente' ? 'status-present' : a.status === 'tardanza' ? 'status-late' : 'status-absent';
+                const st = a.status === 'presente' ? 'Presente' : a.status === 'tardanza' ? 'Tardanza' : 'Ausente';
+                container.innerHTML += `
+                    <div class="list-item">
+                        <div>
+                            <div style="font-weight:600; color:white;">${w.fname} ${w.lname}</div>
+                            <div style="font-size:12px; color:var(--gray);">${w.cargo} | ${a.time}</div>
+                        </div>
+                        <span class="status-badge ${sc}"><span class="status-dot"></span> ${st}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function updateHistory() {
+            const container = document.getElementById('full-history');
+            if(attendances.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><p>Sin historial</p></div>';
+                return;
+            }
+            container.innerHTML = '';
+            const sorted = [...attendances].sort((a,b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time));
+            sorted.slice(0, 20).forEach(a => {
+                const w = workers.find(wk => wk.id === a.workerId);
+                if(!w) return;
+                const sc = a.status === 'presente' ? 'status-present' : a.status === 'tardanza' ? 'status-late' : 'status-absent';
+                const st = a.status === 'presente' ? 'Presente' : a.status === 'tardanza' ? 'Tardanza' : 'Ausente';
+                container.innerHTML += `
+                    <div class="list-item">
+                        <div>
+                            <div style="font-weight:600; color:white;">${w.fname} ${w.lname}</div>
+                            <div style="font-size:12px; color:var(--gray);">${w.cargo} | ${a.date} ${a.time}</div>
+                        </div>
+                        <span class="status-badge ${sc}"><span class="status-dot"></span> ${st}</span>
+                    </div>
+                `;
+            });
+        }
+
+        // DATA & UTILS
+        function saveData() {
+            localStorage.setItem('wt_workers', JSON.stringify(workers));
+            localStorage.setItem('wt_att', JSON.stringify(attendances));
+        }
+
+        function loadData() {
+            const w = localStorage.getItem('wt_workers');
+            const a = localStorage.getItem('wt_att');
+            if(w) workers = JSON.parse(w);
+            if(a) attendances = JSON.parse(a);
+        }
+
+        function exportData() {
+            const data = { workers, attendances };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; 
+            a.download = `backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            showToast('Backup exportado', 'success');
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if(data.workers && data.attendances) {
+                        workers = data.workers;
+                        attendances = data.attendances;
+                        updateUI();
+                        saveData();
+                        showToast('Datos importados correctamente', 'success');
+                    } else throw new Error();
+                } catch(err) { 
+                    showToast('Archivo inválido', 'error'); 
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function showToast(msg, type) {
+            const t = document.createElement('div');
+            t.style.cssText = `position:fixed; top:20px; right:20px; padding:15px 25px; background:var(--light); border:2px solid var(--primary); border-radius:10px; color:white; z-index:9999; animation:fadeIn 0.3s; box-shadow:0 10px 30px rgba(0,0,0,0.5);`;
+            t.innerHTML = `<i class="fas ${type==='success'?'fa-check-circle':'fa-times-circle'}" style="color:var(--${type==='success'?'success':'danger'}); margin-right:10px;"></i> ${msg}`;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        }
+    </script>
+</body>
+</html>
